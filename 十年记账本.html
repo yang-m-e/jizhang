@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="十年记账本">
+<meta name="theme-color" content="#4F46E5">
+<meta name="description" content="十年记账本 - 专业记账工具">
+<title>十年记账本</title>
+<style>
+/* ============================================================
+   CSS Variables & Reset
+   ============================================================ */
+:root {
+  --primary: #4F46E5;
+  --primary-light: #EEF2FF;
+  --bg: #F5F5F7;
+  --card-bg: #FFFFFF;
+  --text: #1F2937;
+  --text-secondary: #6B7280;
+  --text-hint: #9CA3AF;
+  --expense: #EF4444;
+  --expense-bg: #FEF2F2;
+  --income: #10B981;
+  --income-bg: #ECFDF5;
+  --border: #E5E7EB;
+  --shadow: 0 1px 3px rgba(0,0,0,.08);
+  --shadow-lg: 0 4px 12px rgba(0,0,0,.1);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --nav-h: 56px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.5;
+  overflow-x:hidden;min-height:100vh;min-height:-webkit-fill-available;
+}
+input,button,select{font:inherit;color:inherit;border:none;outline:none;background:none}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type="number"]{-moz-appearance:textfield}
+
+/* ============================================================
+   Layout
+   ============================================================ */
+.app-container{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.tab-pages{flex:1;overflow-y:auto;padding:16px 16px 0;-webkit-overflow-scrolling:touch}
+.tab-page{display:none}
+.tab-page.active{display:block}
+
+/* ============================================================
+   Bottom Navigation
+   ============================================================ */
+.bottom-nav{
+  display:flex;background:var(--card-bg);border-top:1px solid var(--border);
+  padding-bottom:var(--safe-bottom);position:sticky;bottom:0;z-index:100;
+  box-shadow:0 -1px 6px rgba(0,0,0,.04);
+}
+.nav-item{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:8px 0;gap:2px;color:var(--text-hint);transition:color .2s;
+  font-size:12px;border:none;background:none;
+}
+.nav-item .nav-icon{font-size:22px;line-height:1}
+.nav-item.active{color:var(--primary);font-weight:600}
+
+/* ============================================================
+   Date Picker
+   ============================================================ */
+.date-picker{
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  padding:12px 0;margin-bottom:12px;
+}
+.date-picker .arrow{
+  width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:18px;color:var(--text-secondary);background:var(--card-bg);
+  box-shadow:var(--shadow);transition:all .15s;
+}
+.date-picker .arrow:active{background:var(--primary-light);color:var(--primary)}
+.date-picker .date-display{
+  font-size:18px;font-weight:700;color:var(--text);min-width:140px;text-align:center;
+  padding:6px 16px;border-radius:20px;background:var(--card-bg);box-shadow:var(--shadow);
+  cursor:pointer;transition:all .15s;
+}
+.date-picker .date-display:active{background:var(--primary-light)}
+.date-picker input[type="date"]{
+  position:absolute;opacity:0;pointer-events:none;width:0;height:0;
+}
+
+/* ============================================================
+   Amount Input
+   ============================================================ */
+.amount-section{
+  text-align:center;padding:8px 0 16px;
+}
+.amount-section .currency{font-size:28px;color:var(--text-secondary);margin-right:4px;font-weight:300}
+.amount-section input{
+  font-size:48px;font-weight:700;text-align:center;width:100%;max-width:300px;
+  color:var(--text);border-bottom:2px solid var(--border);padding:4px 0;
+  transition:border-color .2s;
+}
+.amount-section input:focus{border-bottom-color:var(--primary)}
+.amount-section input::placeholder{color:var(--text-hint)}
+
+/* ============================================================
+   Type Switch
+   ============================================================ */
+.type-switch{
+  display:flex;gap:8px;margin-bottom:16px;
+}
+.type-switch button{
+  flex:1;padding:10px;border-radius:var(--radius);font-size:15px;font-weight:600;
+  background:var(--card-bg);color:var(--text-secondary);
+  box-shadow:var(--shadow);transition:all .2s;
+}
+.type-switch button.expense-btn.active{
+  background:var(--expense);color:#fff;
+}
+.type-switch button.income-btn.active{
+  background:var(--income);color:#fff;
+}
+
+/* ============================================================
+   Category L1 Scroll
+   ============================================================ */
+.category-l1-scroll{
+  display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;
+}
+.category-l1-scroll::-webkit-scrollbar{display:none}
+.cat-l1-item{
+  flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:10px 14px;border-radius:var(--radius);background:var(--card-bg);
+  box-shadow:var(--shadow);cursor:pointer;transition:all .15s;
+  min-width:64px;font-size:13px;color:var(--text-secondary);
+}
+.cat-l1-item .cat-icon{font-size:24px}
+.cat-l1-item.active{
+  background:var(--primary);color:#fff;box-shadow:0 2px 8px rgba(79,70,229,.35);
+  transform:translateY(-1px);
+}
+
+/* ============================================================
+   Category L2 Grid
+   ============================================================ */
+.category-l2-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;
+}
+.cat-l2-item{
+  text-align:center;padding:10px 6px;border-radius:var(--radius-sm);
+  background:var(--card-bg);box-shadow:var(--shadow);cursor:pointer;
+  font-size:13px;color:var(--text-secondary);border:2px solid transparent;
+  transition:all .15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.cat-l2-item.active{
+  border-color:var(--primary);color:var(--primary);background:var(--primary-light);
+}
+
+/* ============================================================
+   Note Input
+   ============================================================ */
+.note-input{
+  width:100%;padding:12px 16px;border-radius:var(--radius);background:var(--card-bg);
+  box-shadow:var(--shadow);font-size:15px;margin-bottom:16px;
+  transition:box-shadow .2s;
+}
+.note-input:focus{box-shadow:0 0 0 2px var(--primary-light),var(--shadow)}
+.note-input::placeholder{color:var(--text-hint)}
+
+/* ============================================================
+   Submit Button
+   ============================================================ */
+.submit-btn{
+  width:100%;padding:14px;border-radius:var(--radius);background:var(--primary);
+  color:#fff;font-size:17px;font-weight:700;margin-bottom:16px;
+  box-shadow:0 2px 8px rgba(79,70,229,.35);transition:all .15s;
+}
+.submit-btn:active{transform:scale(.98);opacity:.9}
+.submit-btn:disabled{opacity:.5;transform:none}
+
+/* ============================================================
+   Divider
+   ============================================================ */
+.divider{height:1px;background:var(--border);margin:8px 0 16px}
+
+/* ============================================================
+   Section Title
+   ============================================================ */
+.section-title{
+  font-size:14px;font-weight:600;color:var(--text-secondary);
+  margin-bottom:10px;display:flex;align-items:center;gap:6px;
+}
+
+/* ============================================================
+   Today Records
+   ============================================================ */
+.records-list{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.record-item{
+  display:flex;align-items:center;padding:12px;border-radius:var(--radius);
+  background:var(--card-bg);box-shadow:var(--shadow);position:relative;
+  overflow:hidden;transition:transform .2s;
+}
+.record-item .rec-icon{font-size:28px;margin-right:12px;flex-shrink:0}
+.record-item .rec-info{flex:1;min-width:0}
+.record-item .rec-cat{font-size:14px;font-weight:500;color:var(--text)}
+.record-item .rec-note{font-size:12px;color:var(--text-hint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.record-item .rec-amount{font-size:18px;font-weight:700;margin-left:12px;flex-shrink:0}
+.record-item .rec-amount.expense{color:var(--expense)}
+.record-item .rec-amount.income{color:var(--income)}
+
+/* Swipe delete */
+.record-item .delete-action{
+  position:absolute;right:0;top:0;bottom:0;width:72px;
+  background:var(--expense);color:#fff;display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:600;border-radius:0 var(--radius) var(--radius) 0;
+  transform:translateX(100%);transition:transform .2s;
+}
+.record-item.swiped .delete-action{transform:translateX(0)}
+.record-item.swiped{transform:translateX(-72px)}
+
+.empty-records{
+  text-align:center;padding:32px 0;color:var(--text-hint);font-size:14px;
+}
+
+/* ============================================================
+   Summary Bar
+   ============================================================ */
+.summary-bar{
+  display:flex;justify-content:space-around;padding:12px 16px;
+  background:var(--card-bg);border-radius:var(--radius);box-shadow:var(--shadow);
+  margin-bottom:16px;position:sticky;bottom:0;
+}
+.summary-bar .sum-item{text-align:center}
+.summary-bar .sum-label{font-size:12px;color:var(--text-hint)}
+.summary-bar .sum-value{font-size:18px;font-weight:700}
+.summary-bar .sum-value.expense{color:var(--expense)}
+.summary-bar .sum-value.income{color:var(--income)}
+
+/* ============================================================
+   Toast
+   ============================================================ */
+.toast{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.8);
+  background:rgba(0,0,0,.8);color:#fff;padding:12px 24px;border-radius:20px;
+  font-size:15px;z-index:9999;opacity:0;transition:all .2s;pointer-events:none;
+  white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+/* ============================================================
+   Confirm Dialog
+   ============================================================ */
+.dialog-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:9998;
+  display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;
+  transition:opacity .2s;
+}
+.dialog-overlay.show{opacity:1;pointer-events:auto}
+.dialog-box{
+  background:var(--card-bg);border-radius:16px;padding:24px;width:280px;
+  text-align:center;box-shadow:var(--shadow-lg);
+}
+.dialog-box .dialog-title{font-size:17px;font-weight:600;margin-bottom:8px}
+.dialog-box .dialog-msg{font-size:14px;color:var(--text-secondary);margin-bottom:20px}
+.dialog-box .dialog-btns{display:flex;gap:10px}
+.dialog-box .dialog-btns button{
+  flex:1;padding:10px;border-radius:var(--radius-sm);font-size:15px;font-weight:600;
+  transition:all .15s;
+}
+.dialog-box .btn-cancel{background:#F3F4F6;color:var(--text-secondary)}
+.dialog-box .btn-cancel:active{background:#E5E7EB}
+.dialog-box .btn-confirm{background:var(--expense);color:#fff}
+.dialog-box .btn-confirm:active{opacity:.9}
+.dialog-box .btn-primary-confirm{background:var(--primary);color:#fff}
+.dialog-box .btn-primary-confirm:active{opacity:.9}
+
+/* ============================================================
+   Stats Page
+   ============================================================ */
+.time-tabs{
+  display:flex;gap:0;margin-bottom:16px;border-radius:var(--radius);
+  overflow:hidden;box-shadow:var(--shadow);
+}
+.time-tabs button{
+  flex:1;padding:10px;font-size:14px;font-weight:500;background:var(--card-bg);
+  color:var(--text-secondary);transition:all .15s;
+}
+.time-tabs button.active{background:var(--primary);color:#fff;font-weight:600}
+.time-tabs button + button{border-left:1px solid var(--border)}
+
+.stats-cards{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px;
+}
+.stat-card{
+  background:var(--card-bg);border-radius:var(--radius);padding:16px 12px;
+  text-align:center;box-shadow:var(--shadow);
+}
+.stat-card .stat-label{font-size:12px;color:var(--text-hint);margin-bottom:6px}
+.stat-card .stat-value{font-size:20px;font-weight:700}
+.stat-card .stat-value.expense{color:var(--expense)}
+.stat-card .stat-value.income{color:var(--income)}
+.stat-card .stat-value.balance{color:var(--primary)}
+
+.chart-container{
+  background:var(--card-bg);border-radius:var(--radius);padding:16px;
+  box-shadow:var(--shadow);margin-bottom:16px;
+}
+.chart-container canvas{max-height:280px}
+
+.stats-records{margin-bottom:16px}
+.stats-records .record-item .rec-date{font-size:11px;color:var(--text-hint)}
+
+.stats-filter{
+  display:flex;gap:8px;margin-bottom:12px;
+}
+.stats-filter button{
+  padding:6px 14px;border-radius:16px;font-size:13px;background:var(--card-bg);
+  color:var(--text-secondary);box-shadow:var(--shadow);transition:all .15s;
+}
+.stats-filter button.active{background:var(--primary);color:#fff}
+
+/* ============================================================
+   Settings Page
+   ============================================================ */
+.settings-group{margin-bottom:20px}
+.settings-group .group-title{
+  font-size:13px;color:var(--text-hint);padding:0 4px;margin-bottom:8px;font-weight:600;
+}
+.setting-item{
+  display:flex;align-items:center;justify-content:space-between;padding:14px 16px;
+  background:var(--card-bg);border-radius:var(--radius);box-shadow:var(--shadow);
+  margin-bottom:1px;cursor:pointer;transition:all .15s;
+}
+.setting-item:active{background:#F9FAFB}
+.setting-item .setting-left{display:flex;align-items:center;gap:10px}
+.setting-item .setting-icon{font-size:20px;width:28px;text-align:center}
+.setting-item .setting-label{font-size:15px}
+.setting-item .setting-arrow{color:var(--text-hint);font-size:14px}
+.setting-item .setting-value{font-size:13px;color:var(--text-hint)}
+.setting-item.danger .setting-label{color:var(--expense)}
+.setting-item.danger .setting-icon{color:var(--expense)}
+
+.about-section{
+  text-align:center;padding:24px 0;color:var(--text-hint);font-size:13px;
+}
+.about-section .app-icon{font-size:48px;margin-bottom:8px}
+.about-section .app-name{font-size:18px;font-weight:700;color:var(--text);margin-bottom:4px}
+
+/* ============================================================
+   File Input (hidden)
+   ============================================================ */
+#importFileInput{display:none}
+</style>
+</head>
+<body>
+<div class="app-container">
+
+<!-- ============================================================
+     Tab Pages
+     ============================================================ -->
+<div class="tab-pages" id="tabPages">
+
+  <!-- Record Tab -->
+  <div class="tab-page active" id="tab-record">
+    <!-- Date Picker -->
+    <div class="date-picker">
+      <button class="arrow" onclick="prevDay()">◀</button>
+      <div class="date-display" id="dateDisplay" onclick="openDatePicker()">今天</div>
+      <input type="date" id="hiddenDateInput" onchange="onDateInputChange()">
+      <button class="arrow" onclick="nextDay()">▶</button>
+    </div>
+
+    <!-- Amount Input -->
+    <div class="amount-section">
+      <span class="currency">¥</span>
+      <input type="number" id="amountInput" placeholder="0.00" inputmode="decimal" step="0.01" min="0">
+    </div>
+
+    <!-- Type Switch -->
+    <div class="type-switch">
+      <button class="expense-btn active" id="expenseBtn" onclick="switchType('expense')">📤 支出</button>
+      <button class="income-btn" id="incomeBtn" onclick="switchType('income')">📥 收入</button>
+    </div>
+
+    <!-- L1 Categories -->
+    <div class="category-l1-scroll" id="l1Scroll"></div>
+
+    <!-- L2 Categories -->
+    <div class="section-title" id="l2Title">选择二级分类</div>
+    <div class="category-l2-grid" id="l2Grid"></div>
+
+    <!-- Note -->
+    <input type="text" class="note-input" id="noteInput" placeholder="添加备注..." maxlength="100">
+
+    <!-- Submit -->
+    <button class="submit-btn" id="submitBtn" onclick="submitRecord()">记一笔</button>
+
+    <!-- Divider -->
+    <div class="divider"></div>
+
+    <!-- Today Records -->
+    <div class="section-title">📋 当天账单</div>
+    <div class="records-list" id="todayRecords"></div>
+
+    <!-- Summary Bar -->
+    <div class="summary-bar" id="summaryBar">
+      <div class="sum-item">
+        <div class="sum-label">支出</div>
+        <div class="sum-value expense" id="sumExpense">¥0.00</div>
+      </div>
+      <div class="sum-item">
+        <div class="sum-label">收入</div>
+        <div class="sum-value income" id="sumIncome">¥0.00</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats Tab -->
+  <div class="tab-page" id="tab-stats">
+    <!-- Time Tabs -->
+    <div class="time-tabs">
+      <button class="active" onclick="setStatsRange('month')">本月</button>
+      <button onclick="setStatsRange('3month')">近3个月</button>
+      <button onclick="setStatsRange('year')">近1年</button>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-cards">
+      <div class="stat-card">
+        <div class="stat-label">总支出</div>
+        <div class="stat-value expense" id="statExpense">¥0.00</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">总收入</div>
+        <div class="stat-value income" id="statIncome">¥0.00</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">结余</div>
+        <div class="stat-value balance" id="statBalance">¥0.00</div>
+      </div>
+    </div>
+
+    <!-- Pie Chart -->
+    <div class="chart-container">
+      <canvas id="pieChart"></canvas>
+    </div>
+
+    <!-- Filter -->
+    <div class="stats-filter">
+      <button class="active" onclick="setStatsTypeFilter('all')">全部</button>
+      <button onclick="setStatsTypeFilter('expense')">支出</button>
+      <button onclick="setStatsTypeFilter('income')">收入</button>
+    </div>
+
+    <!-- Records -->
+    <div class="stats-records records-list" id="statsRecords"></div>
+  </div>
+
+  <!-- Settings Tab -->
+  <div class="tab-page" id="tab-settings">
+    <div class="settings-group">
+      <div class="group-title">数据管理</div>
+      <div class="setting-item" onclick="showComingSoon('分类管理')">
+        <div class="setting-left">
+          <span class="setting-icon">📂</span>
+          <span class="setting-label">分类管理</span>
+        </div>
+        <span class="setting-value">即将上线</span>
+      </div>
+      <div class="setting-item" onclick="showComingSoon('周期记账')">
+        <div class="setting-left">
+          <span class="setting-icon">🔄</span>
+          <span class="setting-label">周期记账</span>
+        </div>
+        <span class="setting-value">即将上线</span>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <div class="group-title">备份与恢复</div>
+      <div class="setting-item" onclick="exportData()">
+        <div class="setting-left">
+          <span class="setting-icon">📤</span>
+          <span class="setting-label">导出备份</span>
+        </div>
+        <span class="setting-arrow">›</span>
+      </div>
+      <div class="setting-item" onclick="document.getElementById('importFileInput').click()">
+        <div class="setting-left">
+          <span class="setting-icon">📥</span>
+          <span class="setting-label">导入备份</span>
+        </div>
+        <span class="setting-arrow">›</span>
+      </div>
+      <input type="file" id="importFileInput" accept=".json" onchange="importData(event)">
+      <div class="setting-item danger" onclick="confirmClearAll()">
+        <div class="setting-left">
+          <span class="setting-icon">🗑️</span>
+          <span class="setting-label">清除所有数据</span>
+        </div>
+        <span class="setting-arrow">›</span>
+      </div>
+    </div>
+
+    <div class="about-section">
+      <div class="app-icon">💰</div>
+      <div class="app-name">十年记账本</div>
+      <div>v1.0 · 让每一笔都算数</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     Bottom Navigation
+     ============================================================ -->
+<nav class="bottom-nav">
+  <button class="nav-item active" data-tab="record" onclick="switchTab('record')">
+    <span class="nav-icon">📝</span>
+    <span>记账</span>
+  </button>
+  <button class="nav-item" data-tab="stats" onclick="switchTab('stats')">
+    <span class="nav-icon">📊</span>
+    <span>统计</span>
+  </button>
+  <button class="nav-item" data-tab="settings" onclick="switchTab('settings')">
+    <span class="nav-icon">⚙️</span>
+    <span>设置</span>
+  </button>
+</nav>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Confirm Dialog -->
+<div class="dialog-overlay" id="dialogOverlay">
+  <div class="dialog-box">
+    <div class="dialog-title" id="dialogTitle">确认</div>
+    <div class="dialog-msg" id="dialogMsg"></div>
+    <div class="dialog-btns">
+      <button class="btn-cancel" onclick="closeDialog()">取消</button>
+      <button class="btn-confirm" id="dialogConfirmBtn" onclick="confirmDialogAction()">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script>
+/* ============================================================
+   1. CONSTANTS - Default Categories
+   ============================================================ */
+const DEFAULT_CATEGORIES = {
+  expense: [
+    { name:'🍜餐饮', icon:'🍜', children:['三餐','零食','水果','饮品','聚餐','外卖'] },
+    { name:'🚌交通', icon:'🚌', children:['公交地铁','打车','加油','停车','火车飞机','汽车保养'] },
+    { name:'🛒购物', icon:'🛒', children:['日用百货','服饰鞋包','数码产品','家居家装','个护美妆'] },
+    { name:'🎮娱乐', icon:'🎮', children:['游戏','视频会员','运动健身','旅游度假','电影演出','KTV酒吧'] },
+    { name:'🏠居住', icon:'🏠', children:['房租','房贷','水电燃气','物业','维修','宽带话费'] },
+    { name:'💊医疗', icon:'💊', children:['门诊','药品','住院','体检','牙科眼科'] },
+    { name:'📚教育', icon:'📚', children:['学费','书籍','培训','文具','考试报名'] },
+    { name:'🎁人情', icon:'🎁', children:['送礼','红包','孝敬父母','请客','礼金','捐款'] },
+    { name:'💳金融', icon:'💳', children:['信用卡还款','贷款利息','手续费','保险'] },
+    { name:'🔧其他', icon:'🔧', children:['快递','宠物','理发','烟酒','彩票','其他支出'] }
+  ],
+  income: [
+    { name:'💼工资', icon:'💼', children:['基本工资','加班费','奖金','报销'] },
+    { name:'💹理财', icon:'💹', children:['基金股票','银行利息','房租收入','分红'] },
+    { name:'🧧红包', icon:'🧧', children:['微信红包','节日红包','压岁钱'] },
+    { name:'📦兼职', icon:'📦', children:['副业','稿费','佣金','咨询费'] },
+    { name:'↩️退款', icon:'↩️', children:['购物退款','押金退还'] },
+    { name:'💰其他收入', icon:'💰', children:['二手闲置','赔偿款','其他'] }
+  ]
+};
+
+/* ============================================================
+   2. APP STATE
+   ============================================================ */
+const state = {
+  currentTab: 'record',
+  recordType: 'expense',
+  selectedL1: null,
+  selectedL2: null,
+  selectedDate: formatDateStr(new Date()),
+  statsRange: 'month',
+  statsTypeFilter: 'all',
+  deleteTargetId: null,
+  dialogAction: null
+};
+
+/* ============================================================
+   3. UTILITY FUNCTIONS
+   ============================================================ */
+function formatDateStr(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function formatDateDisplay(dateStr) {
+  const today = formatDateStr(new Date());
+  const yesterday = formatDateStr(new Date(Date.now() - 86400000));
+  const tomorrow = formatDateStr(new Date(Date.now() + 86400000));
+  if (dateStr === today) return '今天';
+  if (dateStr === yesterday) return '昨天';
+  if (dateStr === tomorrow) return '明天';
+  const d = new Date(dateStr + 'T00:00:00');
+  const weekDays = ['日','一','二','三','四','五','六'];
+  const wd = weekDays[d.getDay()];
+  return `${d.getMonth()+1}月${d.getDate()}日 周${wd}`;
+}
+
+function formatAmount(amount) {
+  return '¥' + Number(amount).toFixed(2);
+}
+
+function formatAmountNum(amount) {
+  return Number(amount).toFixed(2);
+}
+
+function getTimeRange(range) {
+  const now = new Date();
+  let start;
+  if (range === 'month') {
+    start = new Date(now.getFullYear(), now.getMonth(), 1);
+  } else if (range === '3month') {
+    start = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+  } else if (range === 'year') {
+    start = new Date(now.getFullYear(), now.getMonth() - 11, 1);
+  }
+  return { start: formatDateStr(start), end: formatDateStr(now) };
+}
+
+/* ============================================================
+   4. TOAST & DIALOG
+   ============================================================ */
+let toastTimer;
+function showToast(msg, duration = 1800) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), duration);
+}
+
+function showDialog(title, msg, action, confirmClass) {
+  document.getElementById('dialogTitle').textContent = title;
+  document.getElementById('dialogMsg').textContent = msg;
+  const btn = document.getElementById('dialogConfirmBtn');
+  btn.className = confirmClass || 'btn-confirm';
+  state.dialogAction = action;
+  document.getElementById('dialogOverlay').classList.add('show');
+}
+
+function closeDialog() {
+  document.getElementById('dialogOverlay').classList.remove('show');
+  state.dialogAction = null;
+  state.deleteTargetId = null;
+}
+
+function confirmDialogAction() {
+  if (state.dialogAction) state.dialogAction();
+  closeDialog();
+}
+
+/* ============================================================
+   5. SWIPE DETECTION (for record items)
+   ============================================================ */
+function attachSwipe(el, id) {
+  let startX = 0, startY = 0, swiped = false;
+  el.addEventListener('touchstart', e => {
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+  }, { passive: true });
+  el.addEventListener('touchmove', e => {
+    const dx = e.touches[0].clientX - startX;
+    const dy = e.touches[0].clientY - startY;
+    if (Math.abs(dx) > Math.abs(dy) && dx < -30) {
+      el.classList.add('swiped');
+      swiped = true;
+    } else if (Math.abs(dx) > Math.abs(dy) && dx > 30) {
+      el.classList.remove('swiped');
+    }
+  }, { passive: true });
+  el.addEventListener('touchend', () => {
+    if (!swiped) el.classList.remove('swiped');
+    swiped = false;
+  });
+  // Click on delete action
+  const delBtn = el.querySelector('.delete-action');
+  if (delBtn) {
+    delBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      confirmDeleteRecord(id);
+    });
+  }
+  // Long press fallback
+  let longPressTimer;
+  el.addEventListener('touchstart', () => {
+    longPressTimer = setTimeout(() => confirmDeleteRecord(id), 600);
+  }, { passive: true });
+  el.addEventListener('touchend', () => clearTimeout(longPressTimer));
+  el.addEventListener('touchmove', () => clearTimeout(longPressTimer));
+  // Click on record item to dismiss swipe
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.record-item.swiped').forEach(r => r.classList.remove('swiped'));
+  });
+}
+
+/* ============================================================
+   6. INDEXEDDB LAYER
+   ============================================================ */
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('LedgerDB', 1);
+    request.onupgradeneeded = e => {
+      const db = e.target.result;
+
+      // records store
+      if (!db.objectStoreNames.contains('records')) {
+        const recordsStore = db.createObjectStore('records', { keyPath: 'id', autoIncrement: true });
+        recordsStore.createIndex('recordDate', 'recordDate', { unique: false });
+        recordsStore.createIndex('categoryL1', 'categoryL1', { unique: false });
+        recordsStore.createIndex('type', 'type', { unique: false });
+      }
+
+      // categories store
+      if (!db.objectStoreNames.contains('categories')) {
+        const catStore = db.createObjectStore('categories', { keyPath: 'id', autoIncrement: true });
+        catStore.createIndex('parentId', 'parentId', { unique: false });
+        catStore.createIndex('type', 'type', { unique: false });
+      }
+
+      // recurringRules store
+      if (!db.objectStoreNames.contains('recurringRules')) {
+        db.createObjectStore('recurringRules', { keyPath: 'id', autoIncrement: true });
+      }
+    };
+    request.onsuccess = e => resolve(e.target.result);
+    request.onerror = e => reject(e.target.error);
+  });
+}
+
+async function initCategories(db) {
+  const tx = db.transaction('categories', 'readonly');
+  const store = tx.objectStore('categories');
+  const count = await new Promise(resolve => {
+    const r = store.count();
+    r.onsuccess = () => resolve(r.result);
+  });
+  if (count > 0) return; // already initialized
+
+  const tx2 = db.transaction('categories', 'readwrite');
+  const store2 = tx2.objectStore('categories');
+  let sortOrder = 0;
+
+  for (const type of ['expense', 'income']) {
+    for (const l1 of DEFAULT_CATEGORIES[type]) {
+      const l1Id = await new Promise(resolve => {
+        const r = store2.add({
+          name: l1.name, icon: l1.icon, type: type,
+          parentId: null, isSystem: true, sortOrder: sortOrder++, createdAt: Date.now()
+        });
+        r.onsuccess = () => resolve(r.result);
+      });
+      for (const childName of l1.children) {
+        await new Promise(resolve => {
+          const r = store2.add({
+            name: childName, icon: l1.icon, type: type,
+            parentId: l1Id, isSystem: true, sortOrder: sortOrder++, createdAt: Date.now()
+          });
+          r.onsuccess = () => resolve(r.result);
+        });
+      }
+    }
+  }
+  await new Promise(resolve => { tx2.oncomplete = resolve; });
+}
+
+/* ---- Records CRUD ---- */
+async function addRecord(record) {
+  const db = await openDB();
+  const tx = db.transaction('records', 'readwrite');
+  const store = tx.objectStore('records');
+  const now = Date.now();
+  const r = {
+    amount: Number(record.amount),
+    type: record.type,
+    categoryL1: record.categoryL1,
+    categoryL2: record.categoryL2,
+    note: record.note || '',
+    recordDate: record.recordDate,
+    createdAt: now,
+    updatedAt: now,
+    isAuto: false,
+    ruleId: null,
+    deleted: false
+  };
+  await new Promise((resolve, reject) => {
+    const req = store.add(r);
+    req.onsuccess = resolve;
+    req.onerror = reject;
+  });
+  await new Promise(resolve => { tx.oncomplete = resolve; });
+}
+
+async function getRecordsByDate(date) {
+  const db = await openDB();
+  const tx = db.transaction('records', 'readonly');
+  const store = tx.objectStore('records');
+  const idx = store.index('recordDate');
+  const records = [];
+  await new Promise(resolve => {
+    idx.openCursor(IDBKeyRange.only(date)).onsuccess = e => {
+      const cursor = e.target.result;
+      if (cursor) {
+        if (!cursor.value.deleted) records.push(cursor.value);
+        cursor.continue();
+      } else resolve();
+    };
+  });
+  // Sort by createdAt desc
+  records.sort((a, b) => b.createdAt - a.createdAt);
+  return records;
+}
+
+async function getRecordsByRange(start, end, type) {
+  const db = await openDB();
+  const tx = db.transaction('records', 'readonly');
+  const store = tx.objectStore('records');
+  const idx = store.index('recordDate');
+  const records = [];
+  await new Promise(resolve => {
+    idx.openCursor(IDBKeyRange.bound(start, end)).onsuccess = e => {
+      const cursor = e.target.result;
+      if (cursor) {
+        const r = cursor.value;
+        if (!r.deleted && (!type || type === 'all' || r.type === type)) {
+          records.push(r);
+        }
+        cursor.continue();
+      } else resolve();
+    };
+  });
+  records.sort((a, b) => b.createdAt - a.createdAt);
+  return records;
+}
+
+async function softDeleteRecord(id) {
+  const db = await openDB();
+  const tx = db.transaction('records', 'readwrite');
+  const store = tx.objectStore('records');
+  const record = await new Promise(resolve => {
+    store.get(id).onsuccess = e => resolve(e.target.result);
+  });
+  if (record) {
+    record.deleted = true;
+    record.updatedAt = Date.now();
+    store.put(record);
+  }
+  await new Promise(resolve => { tx.oncomplete = resolve; });
+}
+
+async function exportAll() {
+  const db = await openDB();
+  const result = { records: [], categories: [], recurringRules: [] };
+
+  for (const storeName of ['records', 'categories', 'recurringRules']) {
+    const tx = db.transaction(storeName, 'readonly');
+    const store = tx.objectStore(storeName);
+    result[storeName] = await new Promise(resolve => {
+      store.getAll().onsuccess = e => resolve(e.target.result);
+    });
+    await new Promise(resolve => { tx.oncomplete = resolve; });
+  }
+  return result;
+}
+
+async function importAll(data) {
+  if (!data || typeof data !== 'object') throw new Error('无效的数据格式');
+  const db = await openDB();
+
+  // Import categories
+  if (Array.isArray(data.categories) && data.categories.length) {
+    const tx = db.transaction('categories', 'readwrite');
+    const store = tx.objectStore('categories');
+    for (const cat of data.categories) {
+      const existing = await new Promise(resolve => {
+        store.get(cat.id).onsuccess = e => resolve(e.target.result);
+      });
+      if (existing) {
+        store.put({ ...existing, ...cat });
+      } else {
+        store.put(cat);
+      }
+    }
+    await new Promise(resolve => { tx.oncomplete = resolve; });
+  }
+
+  // Import records
+  if (Array.isArray(data.records) && data.records.length) {
+    const tx = db.transaction('records', 'readwrite');
+    const store = tx.objectStore('records');
+    for (const rec of data.records) {
+      const existing = await new Promise(resolve => {
+        store.get(rec.id).onsuccess = e => resolve(e.target.result);
+      });
+      if (existing) {
+        store.put({ ...existing, ...rec });
+      } else {
+        store.put(rec);
+      }
+    }
+    await new Promise(resolve => { tx.oncomplete = resolve; });
+  }
+
+  // Import recurringRules
+  if (Array.isArray(data.recurringRules) && data.recurringRules.length) {
+    const tx = db.transaction('recurringRules', 'readwrite');
+    const store = tx.objectStore('recurringRules');
+    for (const rule of data.recurringRules) {
+      const existing = await new Promise(resolve => {
+        store.get(rule.id).onsuccess = e => resolve(e.target.result);
+      });
+      if (existing) {
+        store.put({ ...existing, ...rule });
+      } else {
+        store.put(rule);
+      }
+    }
+    await new Promise(resolve => { tx.oncomplete = resolve; });
+  }
+}
+
+async function clearAllData() {
+  const db = await openDB();
+  for (const storeName of ['records', 'categories', 'recurringRules']) {
+    const tx = db.transaction(storeName, 'readwrite');
+    const store = tx.objectStore(storeName);
+    store.clear();
+    await new Promise(resolve => { tx.oncomplete = resolve; });
+  }
+  // Re-init categories
+  await initCategories(db);
+}
+
+/* ---- Categories Query ---- */
+async function getL1Categories(type) {
+  const db = await openDB();
+  const tx = db.transaction('categories', 'readonly');
+  const store = tx.objectStore('categories');
+  const idx = store.index('type');
+  const all = [];
+  await new Promise(resolve => {
+    idx.openCursor(IDBKeyRange.only(type)).onsuccess = e => {
+      const cursor = e.target.result;
+      if (cursor) {
+        if (cursor.value.parentId === null) all.push(cursor.value);
+        cursor.continue();
+      } else resolve();
+    };
+  });
+  all.sort((a, b) => a.sortOrder - b.sortOrder);
+  return all;
+}
+
+async function getL2Categories(l1Id) {
+  const db = await openDB();
+  const tx = db.transaction('categories', 'readonly');
+  const store = tx.objectStore('categories');
+  const idx = store.index('parentId');
+  const all = [];
+  await new Promise(resolve => {
+    idx.openCursor(IDBKeyRange.only(l1Id)).onsuccess = e => {
+      const cursor = e.target.result;
+      if (cursor) { all.push(cursor.value); cursor.continue(); }
+      else resolve();
+    };
+  });
+  all.sort((a, b) => a.sortOrder - b.sortOrder);
+  return all;
+}
+
+async function findL1Id(type, name) {
+  const l1s = await getL1Categories(type);
+  return l1s.find(c => c.name === name)?.id || null;
+}
+
+/* ============================================================
+   7. RECORD PAGE LOGIC
+   ============================================================ */
+let _l1Cache = { expense: [], income: [] };
+let _l2Cache = [];
+
+async function renderL1Categories() {
+  const type = state.recordType;
+  if (!_l1Cache[type].length) {
+    _l1Cache[type] = await getL1Categories(type);
+  }
+  const cats = _l1Cache[type];
+  const container = document.getElementById('l1Scroll');
+  container.innerHTML = cats.map(c => {
+    const active = state.selectedL1 === c.name ? ' active' : '';
+    return `<div class="cat-l1-item${active}" data-name="${c.name}" onclick="selectL1('${c.name}')">
+      <span class="cat-icon">${c.icon}</span>
+      <span>${c.name.replace(/[^一-龥]/g,'')}</span>
+    </div>`;
+  }).join('');
+
+  // If no L1 selected, auto-select first
+  if (!state.selectedL1 && cats.length) {
+    state.selectedL1 = cats[0].name;
+    container.querySelector('.cat-l1-item').classList.add('active');
+    await renderL2Categories();
+  }
+}
+
+async function renderL2Categories() {
+  const type = state.recordType;
+  const l1 = _l1Cache[type].find(c => c.name === state.selectedL1);
+  if (!l1) { _l2Cache = []; return renderL2Grid(); }
+
+  _l2Cache = await getL2Categories(l1.id);
+  renderL2Grid();
+}
+
+function renderL2Grid() {
+  const container = document.getElementById('l2Grid');
+  const title = document.getElementById('l2Title');
+  if (!_l2Cache.length) {
+    title.style.display = 'none';
+    container.innerHTML = '';
+    return;
+  }
+  title.style.display = '';
+  container.innerHTML = _l2Cache.map(c => {
+    const active = state.selectedL2 === c.name ? ' active' : '';
+    return `<div class="cat-l2-item${active}" onclick="selectL2('${c.name}')">${c.name}</div>`;
+  }).join('');
+}
+
+function selectL1(name) {
+  state.selectedL1 = name;
+  state.selectedL2 = null;
+  // Update UI
+  const container = document.getElementById('l1Scroll');
+  container.querySelectorAll('.cat-l1-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.name === name);
+  });
+  renderL2Categories();
+}
+
+function selectL2(name) {
+  state.selectedL2 = name;
+  document.querySelectorAll('.cat-l2-item').forEach(el => {
+    el.classList.toggle('active', el.textContent === name);
+  });
+}
+
+async function switchType(type) {
+  state.recordType = type;
+  state.selectedL1 = null;
+  state.selectedL2 = null;
+
+  document.getElementById('expenseBtn').classList.toggle('active', type === 'expense');
+  document.getElementById('incomeBtn').classList.toggle('active', type === 'income');
+
+  await renderL1Categories();
+  // Clear L2
+  _l2Cache = [];
+  document.getElementById('l2Grid').innerHTML = '';
+  document.getElementById('l2Title').style.display = 'none';
+}
+
+async function submitRecord() {
+  const amountStr = document.getElementById('amountInput').value.trim();
+  const amount = parseFloat(amountStr);
+  if (!amountStr || isNaN(amount) || amount <= 0) {
+    showToast('请输入有效的金额'); return;
+  }
+  if (!state.selectedL1) {
+    showToast('请选择一级分类'); return;
+  }
+  if (!state.selectedL2) {
+    showToast('请选择二级分类'); return;
+  }
+
+  const note = document.getElementById('noteInput').value.trim();
+  const type = state.recordType;
+
+  await addRecord({
+    amount, type,
+    categoryL1: state.selectedL1,
+    categoryL2: state.selectedL2,
+    note, recordDate: state.selectedDate
+  });
+
+  showToast('记账成功 ✓');
+
+  // Reset amount and note, keep date/type/category
+  document.getElementById('amountInput').value = '';
+  document.getElementById('noteInput').value = '';
+  document.getElementById('amountInput').focus();
+
+  await refreshTodayRecords();
+}
+
+function confirmDeleteRecord(id) {
+  state.deleteTargetId = id;
+  showDialog('删除记录', '确定要删除这条记录吗？', async () => {
+    await softDeleteRecord(state.deleteTargetId);
+    state.deleteTargetId = null;
+    await refreshTodayRecords();
+    showToast('已删除');
+  });
+}
+
+async function refreshTodayRecords() {
+  const records = await getRecordsByDate(state.selectedDate);
+  const container = document.getElementById('todayRecords');
+
+  if (!records.length) {
+    container.innerHTML = '<div class="empty-records">📭 今天还没有记账，开始记一笔吧</div>';
+  } else {
+    container.innerHTML = records.map(r => `
+      <div class="record-item" data-id="${r.id}">
+        <span class="rec-icon">${r.categoryL1.charAt(0)}</span>
+        <div class="rec-info">
+          <div class="rec-cat">${r.categoryL1.replace(/[^一-龥]/g,'')}·${r.categoryL2}</div>
+          ${r.note ? `<div class="rec-note">${r.note}</div>` : ''}
+        </div>
+        <span class="rec-amount ${r.type}">${r.type==='expense'?'-':''}${formatAmount(r.amount)}</span>
+        <div class="delete-action" onclick="event.stopPropagation();confirmDeleteRecord(${r.id})">删除</div>
+      </div>
+    `).join('');
+
+    // Attach swipe
+    container.querySelectorAll('.record-item').forEach(el => {
+      attachSwipe(el, Number(el.dataset.id));
+    });
+  }
+
+  updateSummary(records);
+}
+
+function updateSummary(records) {
+  let totalExpense = 0, totalIncome = 0;
+  records.forEach(r => {
+    if (r.type === 'expense') totalExpense += r.amount;
+    else totalIncome += r.amount;
+  });
+  document.getElementById('sumExpense').textContent = formatAmount(totalExpense);
+  document.getElementById('sumIncome').textContent = formatAmount(totalIncome);
+}
+
+/* ---- Date Navigation ---- */
+function prevDay() {
+  const d = new Date(state.selectedDate + 'T00:00:00');
+  d.setDate(d.getDate() - 1);
+  state.selectedDate = formatDateStr(d);
+  updateDateDisplay();
+  refreshTodayRecords();
+}
+
+function nextDay() {
+  const d = new Date(state.selectedDate + 'T00:00:00');
+  d.setDate(d.getDate() + 1);
+  state.selectedDate = formatDateStr(d);
+  updateDateDisplay();
+  refreshTodayRecords();
+}
+
+function openDatePicker() {
+  const input = document.getElementById('hiddenDateInput');
+  input.value = state.selectedDate;
+  input.showPicker ? input.showPicker() : input.click();
+}
+
+function onDateInputChange() {
+  state.selectedDate = document.getElementById('hiddenDateInput').value;
+  updateDateDisplay();
+  refreshTodayRecords();
+}
+
+function updateDateDisplay() {
+  document.getElementById('dateDisplay').textContent = formatDateDisplay(state.selectedDate);
+}
+
+/* ============================================================
+   8. STATS PAGE LOGIC
+   ============================================================ */
+let pieChartInstance = null;
+
+async function refreshStats() {
+  const { start, end } = getTimeRange(state.statsRange);
+
+  // Get all records in range
+  const allRecords = await getRecordsByRange(start, end, 'all');
+
+  // Calculate totals
+  let totalExpense = 0, totalIncome = 0;
+  const expenseByL1 = {};
+  const incomeByL1 = {};
+
+  allRecords.forEach(r => {
+    if (r.type === 'expense') {
+      totalExpense += r.amount;
+      const l1 = r.categoryL1.replace(/[^一-龥]/g, '');
+      expenseByL1[l1] = (expenseByL1[l1] || 0) + r.amount;
+    } else {
+      totalIncome += r.amount;
+      const l1 = r.categoryL1.replace(/[^一-龥]/g, '');
+      incomeByL1[l1] = (incomeByL1[l1] || 0) + r.amount;
+    }
+  });
+
+  // Update cards
+  document.getElementById('statExpense').textContent = formatAmount(totalExpense);
+  document.getElementById('statIncome').textContent = formatAmount(totalIncome);
+  const balance = totalIncome - totalExpense;
+  document.getElementById('statBalance').textContent = (balance >= 0 ? '' : '-') + formatAmount(Math.abs(balance));
+
+  // Render pie chart (expense only, as expense is the main focus)
+  renderPieChart(expenseByL1, totalExpense);
+
+  // Render filtered records
+  renderStatsRecords(allRecords);
+}
+
+function renderPieChart(expenseByL1, totalExpense) {
+  const ctx = document.getElementById('pieChart').getContext('2d');
+  if (pieChartInstance) pieChartInstance.destroy();
+
+  const entries = Object.entries(expenseByL1).sort((a, b) => b[1] - a[1]);
+  const labels = entries.map(e => e[0]);
+  const data = entries.map(e => e[1]);
+
+  if (!data.length) {
+    // Empty state
+    pieChartInstance = new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: ['暂无数据'],
+        datasets: [{
+          data: [1],
+          backgroundColor: ['#E5E7EB'],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: { display: false },
+          tooltip: { enabled: false }
+        }
+      }
+    });
+    return;
+  }
+
+  const colors = [
+    '#4F46E5','#EF4444','#F59E0B','#10B981','#3B82F6',
+    '#8B5CF6','#EC4899','#14B8A6','#F97316','#6366F1'
+  ];
+
+  pieChartInstance = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: labels,
+      datasets: [{
+        data: data,
+        backgroundColor: colors.slice(0, data.length),
+        borderWidth: 2,
+        borderColor: '#fff'
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {
+            padding: 16,
+            usePointStyle: true,
+            pointStyleWidth: 8,
+            font: { size: 12 },
+            generateLabels: function(chart) {
+              const ds = chart.data.datasets[0];
+              const total = ds.data.reduce((a,b)=>a+b,0);
+              return chart.data.labels.map((label, i) => ({
+                text: `${label} ${(ds.data[i]/total*100).toFixed(1)}%`,
+                fillStyle: ds.backgroundColor[i],
+                strokeStyle: ds.backgroundColor[i],
+                lineWidth: 0,
+                hidden: false,
+                index: i,
+                pointStyle: 'circle',
+                rotation: 0
+              }));
+            }
+          }
+        },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.label}: ¥${ctx.raw.toFixed(2)}`
+          }
+        }
+      }
+    }
+  });
+}
+
+function renderStatsRecords(allRecords) {
+  const container = document.getElementById('statsRecords');
+  const filter = state.statsTypeFilter;
+
+  let filtered = allRecords;
+  if (filter !== 'all') {
+    filtered = allRecords.filter(r => r.type === filter);
+  }
+  // Show top 20
+  filtered = filtered.slice(0, 20);
+
+  if (!filtered.length) {
+    container.innerHTML = '<div class="empty-records">暂无记录</div>';
+    return;
+  }
+
+  container.innerHTML = filtered.map(r => `
+    <div class="record-item">
+      <span class="rec-icon">${r.categoryL1.charAt(0)}</span>
+      <div class="rec-info">
+        <div class="rec-cat">${r.categoryL1.replace(/[^一-龥]/g,'')}·${r.categoryL2}</div>
+        <div class="rec-date">${r.recordDate}</div>
+      </div>
+      <span class="rec-amount ${r.type}">${r.type==='expense'?'-':''}${formatAmount(r.amount)}</span>
+    </div>
+  `).join('');
+}
+
+function setStatsRange(range) {
+  state.statsRange = range;
+  document.querySelectorAll('.time-tabs button').forEach(b => {
+    b.classList.toggle('active', b.textContent === {month:'本月','3month':'近3个月','year':'近1年'}[range]);
+  });
+  refreshStats();
+}
+
+function setStatsTypeFilter(filter) {
+  state.statsTypeFilter = filter;
+  document.querySelectorAll('.stats-filter button').forEach(b => {
+    b.classList.toggle('active', b.textContent === {all:'全部',expense:'支出',income:'收入'}[filter]);
+  });
+  refreshStats();
+}
+
+/* ============================================================
+   9. SETTINGS PAGE LOGIC
+   ============================================================ */
+function showComingSoon(feature) {
+  showToast(`${feature}功能即将上线，敬请期待`);
+}
+
+async function exportData() {
+  try {
+    const data = await exportAll();
+    const json = JSON.stringify(data, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const now = formatDateStr(new Date());
+    a.download = `十年记账本_备份_${now}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('导出成功 ✓');
+  } catch (e) {
+    showToast('导出失败：' + e.message);
+  }
+}
+
+async function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  try {
+    const text = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsText(file);
+    });
+    const data = JSON.parse(text);
+
+    showDialog('导入数据', '将合并导入数据（相同ID的记录会覆盖）。确定继续吗？', async () => {
+      await importAll(data);
+      showToast('导入成功 ✓');
+      // Refresh current views
+      if (state.currentTab === 'record') await refreshTodayRecords();
+      if (state.currentTab === 'stats') await refreshStats();
+    }, 'btn-primary-confirm');
+  } catch (e) {
+    showToast('导入失败：' + e.message);
+  }
+  // Reset file input
+  event.target.value = '';
+}
+
+function confirmClearAll() {
+  showDialog('清除所有数据', '此操作不可恢复！将删除所有记账记录、分类和规则。确定继续吗？', async () => {
+    await clearAllData();
+    showToast('所有数据已清除');
+    // Reset UI
+    _l1Cache = { expense: [], income: [] };
+    _l2Cache = [];
+    state.selectedL1 = null;
+    state.selectedL2 = null;
+    if (state.currentTab === 'record') {
+      await renderL1Categories();
+      await refreshTodayRecords();
+    }
+    if (state.currentTab === 'stats') await refreshStats();
+  });
+}
+
+/* ============================================================
+   10. TAB SWITCHING
+   ============================================================ */
+async function switchTab(tab) {
+  state.currentTab = tab;
+
+  // Update nav
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.tab === tab);
+  });
+
+  // Update pages
+  document.querySelectorAll('.tab-page').forEach(el => {
+    el.classList.toggle('active', el.id === `tab-${tab}`);
+  });
+
+  // Refresh tab content
+  if (tab === 'record') {
+    await refreshTodayRecords();
+    document.getElementById('amountInput').focus();
+  } else if (tab === 'stats') {
+    await refreshStats();
+  }
+}
+
+/* ============================================================
+   11. SERVICE WORKER REGISTRATION
+   ============================================================ */
+function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+
+  const swCode = `
+const CACHE_NAME = 'ledger-v1';
+const urlsToCache = [self.location.href];
+
+self.addEventListener('install', e => {
+  e.waitUntil(
+    caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache).catch(() => {}))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys().then(names => Promise.all(
+      names.filter(n => n !== CACHE_NAME).map(n => caches.delete(n))
+    ))
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(
+    caches.match(e.request).then(cached => {
+      const fetched = fetch(e.request).then(response => {
+        if (response && response.status === 200) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone));
+        }
+        return response;
+      }).catch(() => cached);
+      return cached || fetched;
+    })
+  );
+});
+`;
+
+  const blob = new Blob([swCode], { type: 'application/javascript' });
+  const swUrl = URL.createObjectURL(blob);
+  navigator.serviceWorker.register(swUrl).catch(() => {});
+}
+
+/* ============================================================
+   12. MANIFEST SETUP
+   ============================================================ */
+function setupManifest() {
+  const manifest = {
+    name: '十年记账本',
+    short_name: '十年记账本',
+    description: '专业记账工具',
+    start_url: location.href,
+    display: 'standalone',
+    orientation: 'portrait',
+    background_color: '#F5F5F7',
+    theme_color: '#4F46E5',
+    icons: [{
+      src: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192"><rect width="192" height="192" rx="32" fill="#4F46E5"/><text x="96" y="120" font-size="100" text-anchor="middle">💰</text></svg>'),
+      sizes: '192x192',
+      type: 'image/svg+xml'
+    }]
+  };
+
+  const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('link');
+  link.rel = 'manifest';
+  link.href = url;
+  document.head.appendChild(link);
+}
+
+/* ============================================================
+   13. INITIALIZATION
+   ============================================================ */
+async function init() {
+  // Setup PWA
+  setupManifest();
+  registerSW();
+
+  // Init DB
+  const db = await openDB();
+  await initCategories(db);
+
+  // Render record page
+  updateDateDisplay();
+  await renderL1Categories();
+  await refreshTodayRecords();
+
+  // Focus amount input
+  setTimeout(() => document.getElementById('amountInput').focus(), 300);
+
+  // Close dialog on overlay click
+  document.getElementById('dialogOverlay').addEventListener('click', function(e) {
+    if (e.target === this) closeDialog();
+  });
+
+  // Listen for page visibility change to refresh data
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      if (state.currentTab === 'record') refreshTodayRecords();
+      if (state.currentTab === 'stats') refreshStats();
+    }
+  });
+}
+
+// Start app
+init().catch(err => {
+  console.error('App init error:', err);
+  showToast('初始化失败，请刷新页面');
+});
+</script>
+</body>
+</html>
